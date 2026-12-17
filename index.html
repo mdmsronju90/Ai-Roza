@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>My AI Assistant & All-in-One Studio</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        html, body {
+            background-color: #f0f2f5;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            position: fixed;
+            top: 0;
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        
+        /* Header */
+        .header {
+            background-color: #075e54; color: white; padding: 10px 14px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+            flex-shrink: 0;
+        }
+        .header h1 { font-size: 16px; font-weight: bold; }
+        .header-actions { display: flex; gap: 8px; }
+        .header-btn {
+            background: rgba(255,255,255,0.2); border: none; color: white;
+            padding: 5px 9px; border-radius: 6px; font-size: 12px; cursor: pointer;
+        }
+
+        /* Tabs */
+        .tabs { display: flex; background: #054d44; flex-shrink: 0; }
+        .tab {
+            flex: 1; text-align: center; padding: 9px 4px; color: #cce5e1;
+            font-size: 13px; font-weight: bold; cursor: pointer; border-bottom: 3px solid transparent;
+        }
+        .tab.active { color: #ffffff; border-bottom: 3px solid #25d366; }
+
+        /* Main Views */
+        .view { display: none; flex: 1; flex-direction: column; overflow: hidden; min-height: 0; }
+        .view.active { display: flex; }
+
+        /* Chat View */
+        .chat-container { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch; }
+        .message { max-width: 85%; padding: 10px 13px; border-radius: 12px; font-size: 14px; line-height: 1.45; word-wrap: break-word; }
+        .user-msg { align-self: flex-end; background-color: #dcf8c6; color: #000; }
+        .ai-msg { align-self: flex-start; background-color: #ffffff; color: #000; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+        .msg-img { max-width: 100%; border-radius: 8px; margin-bottom: 6px; display: block; }
+
+        .preview-bar {
+            display: none; background: #e9edef; padding: 8px 12px;
+            align-items: center; gap: 10px; border-top: 1px solid #ccc; flex-shrink: 0;
+        }
+        .preview-bar img { height: 42px; width: 42px; object-fit: cover; border-radius: 6px; }
+        .remove-btn { background: #dc3545; color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; }
+
+        .input-area {
+            display: flex; align-items: center; padding: 8px; background: #fff; border-top: 1px solid #ddd; gap: 6px;
+            flex-shrink: 0;
+        }
+        #userInput { flex: 1; padding: 9px 13px; border: 1px solid #ccc; border-radius: 20px; font-size: 14px; outline: none; min-width: 0; }
+        .icon-btn {
+            width: 38px; height: 38px; border: none; border-radius: 50%;
+            background: #075e54; color: white; font-size: 16px; cursor: pointer; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .icon-btn.secondary { background: #128c7e; }
+
+        /* Studio Wrapper */
+        .editor-wrapper {
+            flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #222; min-height: 0;
+        }
+        .editor-topbar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 10px; background: #111; gap: 6px; flex-shrink: 0;
+        }
+        .canvas-stage {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            overflow: hidden; padding: 10px; position: relative; min-height: 0;
+            background-image: linear-gradient(45deg, #333 25%, transparent 25%),
+                              linear-gradient(-45deg, #333 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #333 75%),
+                              linear-gradient(-45deg, transparent 75%, #333 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        }
+        canvas, video {
+            max-width: 100%; max-height: 100%; border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5); touch-action: none;
+        }
+        .hint-text { color: #ccc; font-size: 13px; text-align: center; padding: 12px; }
+
+        /* Tool Sub-Tabs */
+        .tool-tabs {
+            display: flex; overflow-x: auto; background: #1a1a1a; border-top: 1px solid #333; flex-shrink: 0;
+        }
+        .tool-tab {
+            flex: 1; min-width: 72px; padding: 9px 4px; text-align: center;
+            color: #aaa; font-size: 11px; font-weight: bold; cursor: pointer; white-space: nowrap;
+        }
+        .tool-tab.active { color: #25d366; border-top: 2px solid #25d366; background: #262626; }
+
+        /* Tool Panel */
+        .tool-panel {
+            background: #262626; color: #fff; padding: 10px 12px;
+            max-height: 200px; overflow-y: auto; border-top: 1px solid #333; flex-shrink: 0;
+            -webkit-overflow-scrolling: touch;
+        }
+        .panel-section { display: none; }
+        .panel-section.active { display: block; }
+
+        .control-row { margin-bottom: 8px; }
+        .control-row label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; color: #ddd; }
+        .control-row input[type="range"] { width: 100%; accent-color: #25d366; }
+
+        .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+        .sm-btn {
+            background: #3a3a3a; color: #fff; border: 1px solid #555; padding: 6px 10px;
+            border-radius: 6px; font-size: 12px; cursor: pointer;
+        }
+        .sm-btn.green { background: #075e54; border-color: #0b8a7a; font-weight: bold; }
+        .sm-btn.blue { background: #0d6efd; border-color: #0d6efd; font-weight: bold; }
+        .sm-btn.red { background: #c82333; border-color: #c82333; }
+        .sm-btn.active { background: #25d366; color: #000; font-weight: bold; }
+
+        .text-input {
+            width: 100%; padding: 7px 10px; border-radius: 6px; border: 1px solid #555;
+            background: #1a1a1a; color: #fff; font-size: 13px; margin-bottom: 6px;
+        }
+        .thumb-list {
+            display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; margin-top: 4px;
+        }
+        .thumb-list img { height: 42px; width: 42px; object-fit: cover; border-radius: 4px; border: 1px solid #555; flex-shrink: 0; }
+        .status-badge {
+            background: #111; color: #25d366; padding: 6px 10px; border-radius: 6px;
+            font-size: 12px; margin-top: 6px; display: block; text-align: center;
+        }
+
+        /* ফ্রেম গ্যালারি পপ-আপ (Modal) */
+        .frame-modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+            z-index: 9999; flex-direction: column; justify-content: flex-end;
+        }
+        .frame-modal.open { display: flex; }
+        .frame-modal-box {
+            background: #1e1e1e; border-radius: 16px 16px 0 0; padding: 14px;
+            max-height: 75vh; display: flex; flex-direction: column; color: #fff;
+            border-top: 2px solid #25d366;
+        }
+        .frame-modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #333;
+        }
+        .frame-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+            overflow-y: auto; padding: 4px 0 12px 0;
+        }
+        .frame-card {
+            background: #2c2c2c; border: 2px solid #444; border-radius: 8px;
+            padding: 6px; text-align: center; cursor: pointer; font-size: 11px;
+            display: flex; flex-direction: column; align-items: center; gap: 5px;
+        }
+        .frame-card.selected { border-color: #25d366; background: #143d2c; }
+        .frame-preview { width: 46px; height: 46px; background: #555; border-radius: 4px; }
+
+        /* ছবি সেভ ও প্রিভিউ পপ-আপ */
+        .save-modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92);
+            z-index: 10000; flex-direction: column; align-items: center; justify-content: center; padding: 16px;
+        }
+        .save-modal.open { display: flex; }
+        .save-modal img {
+            max-width: 100%; max-height: 60vh; border-radius: 8px; border: 2px solid #25d366; margin-bottom: 12px;
+        }
+        .save-tip { color: #ddd; font-size: 13px; text-align: center; margin-bottom: 12px; line-height: 1.4; }
+
+        /* অ্যাডমব ব্যানার অ্যাডের জন্য নিচের সংরক্ষিত জায়গা (55px) */
+        .admob-safe-space {
+            height: 55px; width: 100%; background-color: #111; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            color: #666; font-size: 10px; border-top: 1px solid #333;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>My AI Assistant Pro</h1>
+        <div class="header-actions">
+            <button class="header-btn" id="ttsToggle" onclick="toggleTTS()">🔊 অন</button>
+            <button class="header-btn" onclick="clearChat()">🗑️</button>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('chat')">💬 AI চ্যাট</div>
+        <div class="tab" onclick="switchTab('photo')">🎨 ফটো স্টুডিও</div>
+        <div class="tab" onclick="switchTab('video')">🎬 ভিডিও স্টুডিও</div>
+    </div>
+
+    <!-- ১. এআই চ্যাট -->
+    <div id="chatView" class="view active">
+        <div class="chat-container" id="chatBox">
+            <div class="message ai-msg">আসসালামু আলাইকুম! লিখে, ভয়েস দিয়ে অথবা ছবি আপলোড করে যেকোনো সমস্যার সমাধান জানতে পারেন।</div>
+        </div>
+        <div class="preview-bar" id="previewBar">
+            <img id="previewImg" src="">
+            <span style="flex:1; font-size:12px;">ছবি যুক্ত হয়েছে। প্রশ্ন লিখুন।</span>
+            <button class="remove-btn" onclick="removeAttachment()">×</button>
+        </div>
+        <div class="input-area">
+            <input type="file" id="chatFileInput" accept="image/*" style="display:none" onchange="handleChatImage(event)">
+            <button class="icon-btn secondary" onclick="document.getElementById('chatFileInput').click()">📷</button>
+            <button class="icon-btn" onclick="startVoice()">🎤</button>
+            <input type="text" id="userInput" placeholder="কিছু লিখুন..." onkeypress="if(event.key==='Enter') sendMessage()">
+            <button class="icon-btn" onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+
+    <!-- ২. অ্যাডভান্সড ফটো স্টুডিও -->
+    <div id="photoView" class="view">
+        <div class="editor-wrapper">
+            <div class="editor-topbar">
+                <input type="file" id="editorPhotoInput" accept="image/*" style="display:none" onchange="loadEditorImage(event)">
+                <input type="file" id="bgPhotoInput" accept="image/*" style="display:none" onchange="loadBgImage(event)">
+                <button class="sm-btn blue" onclick="document.getElementById('editorPhotoInput').click()">📂 ছবি নিন</button>
+                <div style="display:flex; gap:5px;">
+                    <button class="sm-btn red" onclick="resetPhoto()">↺ রিসেট</button>
+                    <button class="sm-btn green" onclick="downloadPhoto()">⬇ সেভ</button>
+                </div>
+            </div>
+
+            <div class="canvas-stage">
+                <canvas id="photoCanvas" style="display:none;"></canvas>
+                <p id="canvasHint" class="hint-text">এডিট করতে উপরে <b>"ছবি নিন"</b> বাটনে ক্লিক করুন</p>
+            </div>
+
+            <div class="tool-tabs">
+                <div class="tool-tab active" onclick="switchTool('photo', 'adjust', this)">🎚 আলো/রঙ</div>
+                <div class="tool-tab" onclick="switchTool('photo', 'crop', this)">✂ কাট/ক্রপ</div>
+                <div class="tool-tab" onclick="switchTool('photo', 'cutout', this)">🪄 ব্যাকগ্রাউন্ড</div>
+                <div class="tool-tab" onclick="switchTool('photo', 'frame', this)">🖼 ফ্রেম</div>
+                <div class="tool-tab" onclick="switchTool('photo', 'text', this)">🔤 লেখা/স্টিকার</div>
+            </div>
+
+            <div class="tool-panel">
+                <div id="photo-adjust" class="panel-section active">
+                    <div class="btn-row" style="margin-bottom:8px;">
+                        <button class="sm-btn" onclick="applyPreset('auto')">✨ HD অটো</button>
+                        <button class="sm-btn" onclick="applyPreset('bw')">⚫ সাদা-কালো</button>
+                        <button class="sm-btn" onclick="applyPreset('warm')">🌅 ওয়ার্ম</button>
+                        <button class="sm-btn" onclick="applyPreset('vintage')">📜 ভিন্টেজ</button>
+                        <button class="sm-btn" onclick="rotatePhoto()">🔄 ঘোরান</button>
+                        <button class="sm-btn" onclick="flipPhoto()">⇄ উল্টান</button>
+                    </div>
+                    <div class="control-row">
+                        <label><span>আলো (Brightness)</span><span id="brVal">100%</span></label>
+                        <input type="range" id="brightness" min="20" max="200" value="100" oninput="renderCanvas()">
+                    </div>
+                    <div class="control-row">
+                        <label><span>কনট্রাস্ট (Contrast)</span><span id="ctVal">100%</span></label>
+                        <input type="range" id="contrast" min="20" max="200" value="100" oninput="renderCanvas()">
+                    </div>
+                    <div class="control-row">
+                        <label><span>রঙ (Saturation)</span><span id="stVal">100%</span></label>
+                        <input type="range" id="saturate" min="0" max="250" value="100" oninput="renderCanvas()">
+                    </div>
+                    <div class="control-row">
+                        <label><span>সাদা-কালো (Grayscale)</span><span id="gsVal">0%</span></label>
+                        <input type="range" id="grayscale" min="0" max="100" value="0" oninput="renderCanvas()">
+                    </div>
+                    <div class="control-row">
+                        <label><span>ব্লার (Blur)</span><span id="blVal">0px</span></label>
+                        <input type="range" id="blur" min="0" max="10" value="0" oninput="renderCanvas()">
+                    </div>
+                </div>
+
+                <div id="photo-crop" class="panel-section">
+                    <div class="btn-row" style="margin-bottom:8px;">
+                        <button class="sm-btn" onclick="cropRatio(1,1)">1:1 স্কয়ার</button>
+                        <button class="sm-btn" onclick="cropRatio(4,5)">4:5 ফেসবুক</button>
+                        <button class="sm-btn" onclick="cropRatio(16,9)">16:9 ইউটিউব</button>
+                        <button class="sm-btn" onclick="cropRatio(9,16)">9:16 রিলস</button>
+                    </div>
+                    <div class="control-row">
+                        <label><span>উপর থেকে কাটুন</span><span id="cropTopVal">0%</span></label>
+                        <input type="range" id="cropTop" min="0" max="40" value="0" oninput="updateCropLabel()">
+                    </div>
+                    <div class="control-row">
+                        <label><span>নিচ থেকে কাটুন</span><span id="cropBottomVal">0%</span></label>
+                        <input type="range" id="cropBottom" min="0" max="40" value="0" oninput="updateCropLabel()">
+                    </div>
+                    <div class="control-row">
+                        <label><span>বাম থেকে কাটুন</span><span id="cropLeftVal">0%</span></label>
+                        <input type="range" id="cropLeft" min="0" max="40" value="0" oninput="updateCropLabel()">
+                    </div>
+                    <div class="control-row">
+                        <label><span>ডান থেকে কাটুন</span><span id="cropRightVal">0%</span></label>
+                        <input type="range" id="cropRight" min="0" max="40" value="0" oninput="updateCropLabel()">
+                    </div>
+                    <button class="sm-btn green" style="width:100%;" onclick="applyManualCrop()">✂ কাট নিশ্চিত করুন</button>
+                </div>
+
+                <div id="photo-cutout" class="panel-section">
+                    <div class="btn-row" style="margin-bottom:8px;">
+                        <button class="sm-btn" id="eraseBtn" onclick="toggleEraseMode()">🧽 আঙুল দিয়ে মুছুন: অফ</button>
+                        <button class="sm-btn" onclick="removeWhiteBg()">✨ সাদা ব্যাকগ্রাউন্ড সরান</button>
+                    </div>
+                    <div class="control-row" id="eraserSizeRow" style="display:none;">
+                        <label><span>ইরেজারের সাইজ</span><span id="erSizeVal">25px</span></label>
+                        <input type="range" id="eraserSize" min="5" max="80" value="25" oninput="document.getElementById('erSizeVal').innerText=this.value+'px'">
+                    </div>
+                    <div class="btn-row">
+                        <button class="sm-btn blue" onclick="document.getElementById('bgPhotoInput').click()">🖼 গ্যালারি থেকে ছবি</button>
+                        <button class="sm-btn" onclick="setBgColor('#ffffff')">সাদা</button>
+                        <button class="sm-btn" onclick="setBgColor('#000000')">কালো</button>
+                        <button class="sm-btn" onclick="setBgColor('#075e54')">সবুজ</button>
+                        <button class="sm-btn" onclick="setBgColor('#0d6efd')">নীল</button>
+                        <button class="sm-btn" onclick="setBgColor('transparent')">ফাঁকা (PNG)</button>
+                    </div>
+                </div>
+
+                <!-- নতুন ১৬টি ফ্রেম বাটন -->
+                <div id="photo-frame" class="panel-section">
+                    <button class="sm-btn green" style="width:100%; padding:10px; font-size:13px; margin-bottom:8px;" onclick="openFrameModal()">
+                        🖼 ফ্রেম সিলেক্ট করুন (১৬টি ডিজাইন)
+                    </button>
+                    <div class="control-row">
+                        <label><span>ফ্রেমের পুরুত্ব</span><span id="frSizeVal">18px</span></label>
+                        <input type="range" id="frameSize" min="5" max="60" value="18" oninput="document.getElementById('frSizeVal').innerText=this.value+'px'; renderCanvas();">
+                    </div>
+                </div>
+
+                <div id="photo-text" class="panel-section">
+                    <input type="text" id="overlayTextInput" class="text-input" placeholder="ছবির ওপর যা লিখতে চান...">
+                    <div class="btn-row" style="margin-bottom:6px; align-items:center;">
+                        <input type="color" id="overlayTextColor" value="#ffffff" style="width:36px; height:30px; border:none; background:none;">
+                        <input type="range" id="overlayTextSize" min="16" max="80" value="36" style="flex:1;">
+                        <button class="sm-btn green" onclick="addTextOverlay()">+ লেখা যোগ করুন</button>
+                    </div>
+                    <div class="btn-row">
+                        <button class="sm-btn" onclick="addSticker('❤️')">❤️</button>
+                        <button class="sm-btn" onclick="addSticker('🔥')">🔥</button>
+                        <button class="sm-btn" onclick="addSticker('⭐')">⭐</button>
+                        <button class="sm-btn" onclick="addSticker('👑')">👑</button>
+                        <button class="sm-btn" onclick="addSticker('😎')">😎</button>
+                        <button class="sm-btn red" onclick="clearOverlays()">মুছে ফেলুন</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ৩. ফুল ভিডিও স্টুডিও -->
+    <div id="videoView" class="view">
+        <div class="editor-wrapper">
+            <div class="editor-topbar">
+                <span style="color:#25d366; font-size:13px; font-weight:bold;">🎬 ভিডিও স্টুডিও</span>
+                <button class="sm-btn green" id="downloadVideoBtn" style="display:none;" onclick="downloadGeneratedVideo()">⬇ ভিডিও ডাউনলোড</button>
+            </div>
+
+            <div class="canvas-stage" style="flex-direction:column;">
+                <canvas id="videoCanvas" width="720" height="720" style="display:none; max-height:100%;"></canvas>
+                <video id="outputVideo" controls style="display:none; max-height:100%;"></video>
+                <p id="videoStageHint" class="hint-text">নিচের টুলস থেকে <b>১০–৪০টি ছবি</b> দিয়ে ভিডিও বানান অথবা <b>একাধিক ভিডিও জোড়া</b> লাগান</p>
+            </div>
+
+            <div class="tool-tabs">
+                <div class="tool-tab active" onclick="switchTool('video', 'slides', this)">🖼 ছবি → ভিডিও</div>
+                <div class="tool-tab" onclick="switchTool('video', 'merge', this)">🎞 ভিডিও জোড়া</div>
+                <div class="tool-tab" onclick="switchTool('video', 'voice', this)">🎵 ভয়েস/অডিও</div>
+                <div class="tool-tab" onclick="switchTool('video', 'vfx', this)">🎚 এডিট/ফিল্টার</div>
+            </div>
+
+            <div class="tool-panel">
+                <div id="video-slides" class="panel-section active">
+                    <input type="file" id="slideImagesInput" accept="image/*" multiple style="display:none" onchange="loadSlideImages(event)">
+                    <div class="btn-row">
+                        <button class="sm-btn blue" onclick="document.getElementById('slideImagesInput').click()">📂 ছবি সিলেক্ট করুন (১০–৪০টি)</button>
+                        <button class="sm-btn red" onclick="clearSlides()">মুছুন</button>
+                    </div>
+                    <div class="thumb-list" id="slideThumbList"></div>
+                    <div class="control-row" style="margin-top:6px;">
+                        <label><span>প্রতিটি ছবি কত সেকেন্ড থাকবে?</span><span id="slideDurVal">2.5 সেকেন্ড</span></label>
+                        <input type="range" id="slideDuration" min="1" max="6" step="0.5" value="2.5" oninput="document.getElementById('slideDurVal').innerText=this.value+' সেকেন্ড'">
+                    </div>
+                    <div class="btn-row">
+                        <button class="sm-btn green" style="width:100%; padding:9px;" onclick="createSlideshowVideo()">▶ ছবি দিয়ে ভিডিও তৈরি করুন</button>
+                    </div>
+                    <span id="slideStatus" class="status-badge" style="display:none;"></span>
+                </div>
+
+                <div id="video-merge" class="panel-section">
+                    <input type="file" id="mergeVideosInput" accept="video/*" multiple style="display:none" onchange="loadMergeVideos(event)">
+                    <div class="btn-row">
+                        <button class="sm-btn blue" onclick="document.getElementById('mergeVideosInput').click()">📂 ২–৫টি ভিডিও সিলেক্ট করুন</button>
+                        <button class="sm-btn red" onclick="clearMergeVideos()">মুছুন</button>
+                    </div>
+                    <div id="mergeListText" style="font-size:12px; color:#ddd; margin:8px 0;">এখনো কোনো ভিডিও সিলেক্ট করা হয়নি।</div>
+                    <button class="sm-btn green" style="width:100%; padding:9px;" onclick="mergeSelectedVideos()">🎞 ভিডিওগুলো একসাথে জোড়া লাগান</button>
+                    <span id="mergeStatus" class="status-badge" style="display:none;"></span>
+                </div>
+
+                <div id="video-voice" class="panel-section">
+                    <input type="file" id="videoAudioInput" accept="audio/*" style="display:none" onchange="loadVideoAudio(event)">
+                    <p style="font-size:11px; color:#aaa; margin-bottom:6px;">ভিডিও বানানোর বা জোড়া লাগানোর আগে এখান থেকে ভয়েস বা মিউজিক ফাইল যুক্ত করুন:</p>
+                    <div class="btn-row">
+                        <button class="sm-btn blue" onclick="document.getElementById('videoAudioInput').click()">🎵 অডিও/ভয়েস ফাইল নিন</button>
+                        <button class="sm-btn red" onclick="clearVideoAudio()">অডিও বাদ দিন</button>
+                    </div>
+                    <div id="audioStatus" style="font-size:12px; color:#25d366; margin-top:8px;">কোনো অডিও যুক্ত নেই।</div>
+                </div>
+
+                <div id="video-vfx" class="panel-section">
+                    <div class="control-row">
+                        <label><span>ভিডিও আলো (Brightness)</span><span id="vBrVal">100%</span></label>
+                        <input type="range" id="vBrightness" min="50" max="150" value="100" oninput="applyVideoFilters()">
+                    </div>
+                    <div class="control-row">
+                        <label><span>কনট্রাস্ট (Contrast)</span><span id="vCtVal">100%</span></label>
+                        <input type="range" id="vContrast" min="50" max="150" value="100" oninput="applyVideoFilters()">
+                    </div>
+                    <div class="control-row">
+                        <label><span>ভিডিও গতি (Speed)</span><span id="vSpeedVal">1x</span></label>
+                        <input type="range" id="vSpeed" min="0.5" max="2" step="0.25" value="1" oninput="applyVideoFilters()">
+                    </div>
+                    <input type="text" id="videoWatermark" class="text-input" placeholder="ভিডিওতে কোনো লেখা/নাম বসাতে চাইলে লিখুন...">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ফ্রেম সিলেকশন পপ-আপ -->
+    <div id="frameModal" class="frame-modal">
+        <div class="frame-modal-box">
+            <div class="frame-modal-header">
+                <span style="font-weight:bold; font-size:14px;">🖼 একটি ফ্রেম পছন্দ করুন</span>
+                <button class="sm-btn red" onclick="closeFrameModal()">✖ বন্ধ</button>
+            </div>
+            <div class="frame-grid" id="frameGrid"></div>
+            <button class="sm-btn green" style="width:100%; padding:11px; font-size:14px;" onclick="confirmFrame()">
+                ✅ ওকে / সাবমিট করুন
+            </button>
+        </div>
+    </div>
+
+    <!-- ছবি সেভ ও প্রিভিউ পপ-আপ -->
+    <div id="saveModal" class="save-modal">
+        <img id="savePreviewImg" src="" alt="Saved Image">
+        <p class="save-tip">
+            ছবিটি তৈরি হয়েছে! সরাসরি গ্যালারিতে না গেলে নিচের <b>"📤 শেয়ার / গ্যালারিতে সেভ"</b> বাটনে চাপুন অথবা ছবির ওপর ২ সেকেন্ড আঙুল চেপে ধরে <b>Download / Save image</b> সিলেক্ট করুন।
+        </p>
+        <div class="btn-row" style="justify-content:center; width:100%;">
+            <button class="sm-btn blue" id="shareSaveBtn" onclick="shareEditedPhoto()" style="padding:10px 14px; font-size:13px;">📤 শেয়ার / গ্যালারিতে সেভ</button>
+            <button class="sm-btn green" id="directDlBtn" onclick="triggerBlobDownload()" style="padding:10px 14px; font-size:13px;">⬇ ডাউনলোড</button>
+            <button class="sm-btn red" onclick="closeSaveModal()" style="padding:10px 14px; font-size:13px;">✖ বন্ধ</button>
+        </div>
+    </div>
+
+    <!-- অ্যাডমব ব্যানার অ্যাডের জন্য নিচের ফাঁকা জায়গা -->
+    <div class="admob-safe-space"></div>
+
+    <script>
+        // ==========================================
+        // আপনার আসল API Key সেটআপ করা হয়েছে
+        // ==========================================
+        const API_KEY = "AQ.Ab8RN6K5AtiSLwEEX4OVCD-jAvpXLeHgt4TKzs9l54piPjKgIg";
+
+        // ---------------- সাধারণ ট্যাব ----------------
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            const map = { chat: 0, photo: 1, video: 2 };
+            document.querySelectorAll('.tab')[map[tabName]].classList.add('active');
+            document.getElementById(tabName + 'View').classList.add('active');
+        }
+
+        function switchTool(studio, toolName, el) {
+            const parent = el.parentElement;
+            parent.querySelectorAll('.tool-tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            const panel = parent.nextElementSibling;
+            panel.querySelectorAll('.panel-section').forEach(s => s.classList.remove('active'));
+            document.getElementById(studio + '-' + toolName).classList.add('active');
+        }
+
+        // ---------------- AI চ্যাট ----------------
+        const chatBox = document.getElementById("chatBox");
+        const userInput = document.getElementById("userInput");
+        let ttsEnabled = true;
+        let attachedImageBase64 = null;
+        let attachedMimeType = null;
+        let conversationHistory = [];
+
+        function toggleTTS() {
+            ttsEnabled = !ttsEnabled;
+            document.getElementById("ttsToggle").innerText = ttsEnabled ? "🔊 অন" : "🔇 অফ";
+            if (!ttsEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+        function speakText(text) {
+            if (!ttsEnabled || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = "bn-BD";
+            window.speechSynthesis.speak(u);
+        }
+        function clearChat() {
+            conversationHistory = [];
+            chatBox.innerHTML = '<div class="message ai-msg">নতুন চ্যাট শুরু হয়েছে। কীভাবে সাহায্য করতে পারি?</div>';
+        }
+        function addMessage(text, sender, imgSrc = null) {
+            const msgDiv = document.createElement("div");
+            msgDiv.className = "message " + (sender === "user" ? "user-msg" : "ai-msg");
+            if (imgSrc) {
+                const img = document.createElement("img");
+                img.src = imgSrc; img.className = "msg-img";
+                msgDiv.appendChild(img);
+            }
+            const t = document.createElement("div"); t.innerText = text;
+            msgDiv.appendChild(t);
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+        function handleChatImage(e) {
+            const file = e.target.files[0]; if (!file) return;
+            attachedMimeType = file.type;
+            const r = new FileReader();
+            r.onload = ev => {
+                attachedImageBase64 = ev.target.result.split(',')[1];
+                document.getElementById("previewImg").src = ev.target.result;
+                document.getElementById("previewBar").style.display = "flex";
+            };
+            r.readAsDataURL(file);
+        }
+        function removeAttachment() {
+            attachedImageBase64 = null; attachedMimeType = null;
+            document.getElementById("previewBar").style.display = "none";
+            document.getElementById("chatFileInput").value = "";
+        }
+        function startVoice() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) { alert("ভয়েস সাপোর্ট করে না।"); return; }
+            const rec = new SR(); rec.lang = "bn-BD"; rec.start();
+            rec.onresult = ev => { userInput.value = ev.results[0][0].transcript; sendMessage(); };
+        }
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text && !attachedImageBase64) return;
+            const imgUrl = attachedImageBase64 ? document.getElementById("previewImg").src : null;
+            const b64 = attachedImageBase64; const mime = attachedMimeType;
+
+            addMessage(text || "এই ছবিটি দেখুন", "user", imgUrl);
+            userInput.value = ""; removeAttachment();
+
+            if (!API_KEY || API_KEY.trim() === "YOUR_API_KEY_HERE" || API_KEY.trim() === "") {
+                addMessage("দয়া করে কোডের ভেতর YOUR_API_KEY_HERE মুছে আপনার আসল API Key বসান।", "ai");
+                return;
+            }
+
+            const parts = [{ text: text || "এই ছবিটি বিশ্লেষণ করে বাংলায় বলো।" }];
+            if (b64) parts.push({ inline_data: { mime_type: mime, data: b64 } });
+            conversationHistory.push({ role: "user", parts });
+
+            const ld = document.createElement("div");
+            ld.className = "message ai-msg"; ld.innerText = "চিন্তা করছি...";
+            chatBox.appendChild(ld); chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + API_KEY.trim();
+                const res = await fetch(url, {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        system_instruction: {
+                            parts: [{
+                                text: "তোমার নাম এআই রোজা। কেউ যদি তোমাকে জিজ্ঞেস করে তোমার নাম কী বা তুমি কে, তবে তুমি উত্তর দেবে: আমি এআই রোজা।"
+                            }]
+                        },
+                        contents: conversationHistory
+                    })
+                });
+                const data = await res.json();
+                chatBox.removeChild(ld);
+                if (data.error) { addMessage("সার্ভার এরর: " + data.error.message, "ai"); return; }
+                const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "কোনো উত্তর পাওয়া যায়নি।";
+                conversationHistory.push({ role: "model", parts: [{ text: reply }] });
+                addMessage(reply, "ai");
+                speakText(reply);
+            } catch (err) {
+                if (ld.parentNode) chatBox.removeChild(ld);
+                addMessage("নেটওয়ার্ক এরর: " + err.message, "ai");
+            }
+        }
+
+        // ---------------- ফটো স্টুডিও ----------------
+        const canvas = document.getElementById("photoCanvas");
+        const ctx = canvas.getContext("2d");
+        let workCanvas = document.createElement("canvas");
+        let workCtx = workCanvas.getContext("2d");
+        let originalImg = null, bgImg = null, bgColor = "transparent", currentFrame = "none";
+        let rotation = 0, flipped = false, overlays = [], eraseMode = false, isErasing = false;
+        let lastSavedBlob = null;
+
+        // ১৬টি রেডিমেড ফ্রেমের তালিকা
+        const frameList = [
+            { id: 'none', name: 'ফ্রেম নেই', style: 'border: 2px dashed #888;' },
+            { id: 'white', name: 'সাদা ক্ল্যাসিক', style: 'border: 5px solid #fff;' },
+            { id: 'gold', name: 'সোনালি', style: 'border: 5px solid #d4af37;' },
+            { id: 'dark', name: 'কালো ডাবল', style: 'border: 5px solid #111; box-shadow: inset 0 0 0 2px #fff;' },
+            { id: 'circle', name: 'গোল শেপ', style: 'border-radius: 50%; border: 3px solid #25d366;' },
+            { id: 'polaroid', name: 'পোলারয়েড', style: 'border: 4px solid #fff; border-bottom: 12px solid #fff;' },
+            { id: 'neon_green', name: 'নেয়ন সবুজ', style: 'border: 4px solid #25d366; box-shadow: 0 0 8px #25d366;' },
+            { id: 'neon_pink', name: 'নেয়ন পিঙ্ক', style: 'border: 4px solid #ff2a85; box-shadow: 0 0 8px #ff2a85;' },
+            { id: 'royal_red', name: 'রয়্যাল লাল', style: 'border: 5px solid #b30000;' },
+            { id: 'sky_blue', name: 'আকাশী নীল', style: 'border: 5px solid #00a8ff;' },
+            { id: 'gradient_sun', name: 'সানসেট', style: 'border: 5px solid transparent; background: linear-gradient(45deg,#ff512f,#dd2476);' },
+            { id: 'dashed_white', name: 'সেলাই (ড্যাশ)', style: 'border: 4px dashed #fff;' },
+            { id: 'rounded_gold', name: 'রাউন্ড গোল্ড', style: 'border: 4px solid #ffd700; border-radius: 12px;' },
+            { id: 'film', name: 'ফিল্ম স্ট্রিপ', style: 'border-top: 8px solid #000; border-bottom: 8px solid #000;' },
+            { id: 'silver', name: 'সিলভার', style: 'border: 5px solid #c0c0c0;' },
+            { id: 'double_gold', name: 'ডাবল গোল্ড', style: 'border: 5px double #ffd700;' }
+        ];
+        let tempSelectedFrame = 'none';
+
+        function openFrameModal() {
+            tempSelectedFrame = currentFrame;
+            const grid = document.getElementById('frameGrid');
+            grid.innerHTML = '';
+            frameList.forEach(f => {
+                const card = document.createElement('div');
+                card.className = 'frame-card' + (f.id === tempSelectedFrame ? ' selected' : '');
+                card.innerHTML = `<div class="frame-preview" style="${f.style}"></div><span>${f.name}</span>`;
+                card.onclick = () => {
+                    tempSelectedFrame = f.id;
+                    grid.querySelectorAll('.frame-card').forEach(c => c.classList.remove('selected'));
+                    card.classList.add('selected');
+                };
+                grid.appendChild(card);
+            });
+            document.getElementById('frameModal').classList.add('open');
+        }
+        function closeFrameModal() { document.getElementById('frameModal').classList.remove('open'); }
+        function confirmFrame() { currentFrame = tempSelectedFrame; closeFrameModal(); renderCanvas(); }
+
+        function loadEditorImage(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const r = new FileReader();
+            r.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    originalImg = img;
+                    workCanvas.width = img.width; workCanvas.height = img.height;
+                    workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
+                    workCtx.drawImage(img, 0, 0);
+                    document.getElementById("canvasHint").style.display = "none";
+                    canvas.style.display = "block";
+                    rotation = 0; flipped = false; overlays = []; bgImg = null; bgColor = "transparent"; currentFrame = "none";
+                    resetSlidersOnly(); renderCanvas();
+                };
+                img.src = ev.target.result;
+            };
+            r.readAsDataURL(file);
+        }
+        function loadBgImage(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const r = new FileReader();
+            r.onload = ev => {
+                const img = new Image();
+                img.onload = () => { bgImg = img; bgColor = "transparent"; renderCanvas(); };
+                img.src = ev.target.result;
+            };
+            r.readAsDataURL(file);
+        }
+        function setBgColor(col) { bgImg = null; bgColor = col; renderCanvas(); }
+        function setFrame(f) { currentFrame = f; renderCanvas(); }
+        function rotatePhoto() { rotation = (rotation + 90) % 360; renderCanvas(); }
+        function flipPhoto() { flipped = !flipped; renderCanvas(); }
+        function resetSlidersOnly() {
+            document.getElementById("brightness").value = 100;
+            document.getElementById("contrast").value = 100;
+            document.getElementById("saturate").value = 100;
+            document.getElementById("grayscale").value = 0;
+            document.getElementById("blur").value = 0;
+        }
+        function resetPhoto() {
+            if (!originalImg) return;
+            workCanvas.width = originalImg.width; workCanvas.height = originalImg.height;
+            workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
+            workCtx.drawImage(originalImg, 0, 0);
+            rotation = 0; flipped = false; overlays = []; bgImg = null; bgColor = "transparent"; currentFrame = "none";
+            resetSlidersOnly(); renderCanvas();
+        }
+        function applyPreset(name) {
+            resetSlidersOnly();
+            if (name === 'auto') { document.getElementById("brightness").value = 112; document.getElementById("contrast").value = 118; document.getElementById("saturate").value = 120; }
+            else if (name === 'bw') { document.getElementById("grayscale").value = 100; document.getElementById("contrast").value = 120; }
+            else if (name === 'warm') { document.getElementById("brightness").value = 108; document.getElementById("saturate").value = 135; }
+            else if (name === 'vintage') { document.getElementById("contrast").value = 90; document.getElementById("saturate").value = 60; document.getElementById("brightness").value = 105; }
+            renderCanvas();
+        }
+        function renderCanvas() {
+            if (!originalImg) return;
+            const br = document.getElementById("brightness").value;
+            const ct = document.getElementById("contrast").value;
+            const st = document.getElementById("saturate").value;
+            const gs = document.getElementById("grayscale").value;
+            const bl = document.getElementById("blur").value;
+
+            document.getElementById("brVal").innerText = br + "%";
+            document.getElementById("ctVal").innerText = ct + "%";
+            document.getElementById("stVal").innerText = st + "%";
+            document.getElementById("gsVal").innerText = gs + "%";
+            document.getElementById("blVal").innerText = bl + "px";
+
+            const w = (rotation % 180 === 0) ? workCanvas.width : workCanvas.height;
+            const h = (rotation % 180 === 0) ? workCanvas.height : workCanvas.width;
+            canvas.width = w; canvas.height = h;
+            ctx.clearRect(0, 0, w, h);
+
+            if (currentFrame === 'circle') {
+                ctx.save(); ctx.beginPath(); ctx.arc(w/2, h/2, Math.min(w,h)/2, 0, Math.PI*2); ctx.clip();
+            }
+            if (bgImg) ctx.drawImage(bgImg, 0, 0, w, h);
+            else if (bgColor !== "transparent") { ctx.fillStyle = bgColor; ctx.fillRect(0, 0, w, h); }
+
+            ctx.save();
+            ctx.filter = `brightness(${br}%) contrast(${ct}%) saturate(${st}%) grayscale(${gs}%) blur(${bl}px)`;
+            ctx.translate(w/2, h/2); ctx.rotate(rotation * Math.PI / 180);
+            ctx.scale(flipped ? -1 : 1, 1);
+            ctx.drawImage(workCanvas, -workCanvas.width/2, -workCanvas.height/2);
+            ctx.restore();
+
+            overlays.forEach(ov => {
+                ctx.save(); ctx.font = `bold ${ov.size}px Arial`; ctx.fillStyle = ov.color;
+                ctx.textAlign = "center"; ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 4;
+                ctx.fillText(ov.text, w * ov.x, h * ov.y); ctx.restore();
+            });
+            if (currentFrame === 'circle') ctx.restore();
+
+            const fs = parseInt(document.getElementById("frameSize").value);
+            if (currentFrame === 'white') {
+                ctx.strokeStyle = "#fff"; ctx.lineWidth = fs * 2; ctx.strokeRect(0, 0, w, h);
+            } else if (currentFrame === 'gold') {
+                ctx.strokeStyle = "#d4af37"; ctx.lineWidth = fs * 2; ctx.strokeRect(0, 0, w, h);
+            } else if (currentFrame === 'dark') {
+                ctx.strokeStyle = "#111"; ctx.lineWidth = fs * 2; ctx.strokeRect(0, 0, w, h);
+                ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.strokeRect(fs, fs, w - fs * 2, h - fs * 2);
+            } else if (currentFrame === 'polaroid') {
+                ctx.strokeStyle = "#fff"; ctx.lineWidth = fs * 2; ctx.strokeRect(0, 0, w, h);
+                ctx.fillStyle = "#fff"; ctx.fillRect(0, h - fs * 3.5, w, fs * 3.5);
+            } else if (currentFrame === 'neon_green') {
+                ctx.save(); ctx.strokeStyle = "#25d366"; ctx.lineWidth = fs; ctx.shadowColor = "#25d366"; ctx.shadowBlur = 20;
+                ctx.strokeRect(fs / 2, fs / 2, w - fs, h - fs); ctx.restore();
+            } else if (currentFrame === 'neon_pink') {
+                ctx.save(); ctx.strokeStyle = "#ff2a85"; ctx.lineWidth = fs; ctx.shadowColor = "#ff2a85"; ctx.shadowBlur = 20;
+                ctx.strokeRect(fs / 2, fs / 2, w - fs, h - fs); ctx.restore();
+            } else if (currentFrame === 'royal_red') {
+                ctx.strokeStyle = "#b30000"; ctx.lineWidth = fs * 2; ctx.strokeRect(0, 0, w, h);
+            } else if (currentFrame === 'sky_blue') {
+                ctx.strokeStyle = "#00a8ff"; ctx.lineWidth = fs * 2; ctx.strokeRect(0, 0, w, h);
+            } else if (currentFrame === 'gradient_sun') {
+                const grad = ctx.createLinearGradient(0, 0, w, h);
+                grad.addColorStop(0, "#ff512f"); grad.addColorStop(1, "#dd2476");
+                ctx.strokeStyle = grad; ctx.lineWidth = fs * 2; ctx.strokeRect(0, 0, w, h);
+            } else if (currentFrame === 'dashed_white') {
+                ctx.save(); ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(4, fs / 2); ctx.setLineDash([18, 12]);
+                ctx.strokeRect(fs, fs, w - fs * 2, h - fs * 2); ctx.restore();
+            } else if (currentFrame === 'rounded_gold') {
+                ctx.strokeStyle = "#ffd700"; ctx.lineWidth = fs; ctx.strokeRect(fs / 2, fs / 2, w - fs, h - fs);
+            } else if (currentFrame === 'film') {
+                ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, fs * 2); ctx.fillRect(0, h - fs * 2, w, fs * 2);
+            } else if (currentFrame === 'silver') {
+                ctx.strokeStyle = "#c0c0c0"; ctx.lineWidth = fs * 2; ctx.strokeRect(0, 0, w, h);
+            } else if (currentFrame === 'double_gold') {
+                ctx.strokeStyle = "#ffd700"; ctx.lineWidth = fs * 1.4; ctx.strokeRect(0, 0, w, h);
+                ctx.strokeStyle = "#111"; ctx.lineWidth = 4; ctx.strokeRect(fs * 0.7, fs * 0.7, w - fs * 1.4, h - fs * 1.4);
+            }
+        }
+        function cropRatio(rw, rh) {
+            if (!originalImg) return;
+            const sw = workCanvas.width, sh = workCanvas.height;
+            let nw = sw, nh = Math.round(sw * (rh / rw));
+            if (nh > sh) { nh = sh; nw = Math.round(sh * (rw / rh)); }
+            const sx = Math.round((sw - nw)/2), sy = Math.round((sh - nh)/2);
+            const t = document.createElement("canvas"); t.width = nw; t.height = nh;
+            t.getContext("2d").drawImage(workCanvas, sx, sy, nw, nh, 0, 0, nw, nh);
+            workCanvas = t; workCtx = workCanvas.getContext("2d"); renderCanvas();
+        }
+        function updateCropLabel() {
+            document.getElementById("cropTopVal").innerText = document.getElementById("cropTop").value + "%";
+            document.getElementById("cropBottomVal").innerText = document.getElementById("cropBottom").value + "%";
+            document.getElementById("cropLeftVal").innerText = document.getElementById("cropLeft").value + "%";
+            document.getElementById("cropRightVal").innerText = document.getElementById("cropRight").value + "%";
+        }
+        function applyManualCrop() {
+            if (!originalImg) return;
+            const top = parseInt(document.getElementById("cropTop").value)/100;
+            const bottom = parseInt(document.getElementById("cropBottom").value)/100;
+            const left = parseInt(document.getElementById("cropLeft").value)/100;
+            const right = parseInt(document.getElementById("cropRight").value)/100;
+            const sx = Math.round(workCanvas.width * left), sy = Math.round(workCanvas.height * top);
+            const nw = Math.max(10, Math.round(workCanvas.width * (1 - left - right)));
+            const nh = Math.max(10, Math.round(workCanvas.height * (1 - top - bottom)));
+            const t = document.createElement("canvas"); t.width = nw; t.height = nh;
+            t.getContext("2d").drawImage(workCanvas, sx, sy, nw, nh, 0, 0, nw, nh);
+            workCanvas = t; workCtx = workCanvas.getContext("2d");
+            document.getElementById("cropTop").value = 0; document.getElementById("cropBottom").value = 0;
+            document.getElementById("cropLeft").value = 0; document.getElementById("cropRight").value = 0;
+            updateCropLabel(); renderCanvas();
+        }
+        function toggleEraseMode() {
+            eraseMode = !eraseMode;
+            const btn = document.getElementById("eraseBtn");
+            btn.innerText = eraseMode ? "🧽 ইরেজার চালু (ঘষুন)" : "🧽 আঙুল দিয়ে মুছুন: অফ";
+            btn.classList.toggle("active", eraseMode);
+            document.getElementById("eraserSizeRow").style.display = eraseMode ? "block" : "none";
+        }
+        function removeWhiteBg() {
+            if (!originalImg) return;
+            const id = workCtx.getImageData(0,0,workCanvas.width,workCanvas.height);
+            const d = id.data;
+            for (let i=0; i<d.length; i+=4) {
+                if (d[i]>215 && d[i+1]>215 && d[i+2]>215) d[i+3] = 0;
+            }
+            workCtx.putImageData(id, 0, 0); renderCanvas();
+        }
+        function eraseAt(cx, cy) {
+            if (!eraseMode || !originalImg) return;
+            const rect = canvas.getBoundingClientRect();
+            const sx = workCanvas.width / rect.width, sy = workCanvas.height / rect.height;
+            const x = (cx - rect.left)*sx, y = (cy - rect.top)*sy;
+            const size = parseInt(document.getElementById("eraserSize").value)*sx;
+            workCtx.save(); workCtx.globalCompositeOperation = "destination-out";
+            workCtx.beginPath(); workCtx.arc(x, y, size/2, 0, Math.PI*2); workCtx.fill();
+            workCtx.restore(); renderCanvas();
+        }
+        canvas.addEventListener("pointerdown", e => { if (eraseMode) { isErasing = true; eraseAt(e.clientX, e.clientY); } });
+        canvas.addEventListener("pointermove", e => { if (eraseMode && isErasing) eraseAt(e.clientX, e.clientY); });
+        window.addEventListener("pointerup", () => isErasing = false);
+        function addTextOverlay() {
+            const txt = document.getElementById("overlayTextInput").value.trim(); if (!txt) return;
+            overlays.push({ text: txt, color: document.getElementById("overlayTextColor").value, size: parseInt(document.getElementById("overlayTextSize").value), x: 0.5, y: 0.8 - (overlays.length*0.08) });
+            document.getElementById("overlayTextInput").value = ""; renderCanvas();
+        }
+        function addSticker(em) { overlays.push({ text: em, color: "#fff", size: 60, x: 0.5, y: 0.5 }); renderCanvas(); }
+        function clearOverlays() { overlays = []; renderCanvas(); }
+
+        // -------- উন্নত গ্যালারি সেভ ও ডাউনলোড --------
+        function downloadPhoto() {
+            if (!originalImg) { alert("আগে একটি ছবি সিলেক্ট করুন।"); return; }
+            canvas.toBlob(blob => {
+                if (!blob) return;
+                lastSavedBlob = blob;
+                const url = URL.createObjectURL(blob);
+                document.getElementById("savePreviewImg").src = url;
+                document.getElementById("saveModal").classList.add("open");
+                triggerBlobDownload();
+            }, "image/png", 1.0);
+        }
+        function triggerBlobDownload() {
+            if (!lastSavedBlob) return;
+            const url = URL.createObjectURL(lastSavedBlob);
+            const a = document.createElement("a");
+            a.style.display = "none";
+            a.href = url;
+            a.download = "studio-photo-" + Date.now() + ".png";
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => { document.body.removeChild(a); }, 500);
+        }
+        async function shareEditedPhoto() {
+            if (!lastSavedBlob) return;
+            const file = new File([lastSavedBlob], "studio-photo-" + Date.now() + ".png", { type: "image/png" });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                try {
+                    await navigator.share({ files: [file], title: "My Edited Photo" });
+                } catch (err) {}
+            } else {
+                alert("এই ব্রাউজারে শেয়ার সাপোর্ট নেই। দয়া করে ছবির ওপর চেপে ধরে Save image দিন।");
+            }
+        }
+        function closeSaveModal() { document.getElementById("saveModal").classList.remove("open"); }
+
+        // ---------------- ফুল ভিডিও স্টুডিও ----------------
+        const vCanvas = document.getElementById("videoCanvas");
+        const vCtx = vCanvas.getContext("2d");
+        const outputVideo = document.getElementById("outputVideo");
+        const downloadVideoBtn = document.getElementById("downloadVideoBtn");
+        let slideImages = [];
+        let mergeFiles = [];
+        let selectedAudioFile = null;
+        let generatedVideoUrl = null;
+
+        function loadSlideImages(e) {
+            const files = Array.from(e.target.files);
+            if (!files.length) return;
+            const thumbList = document.getElementById("slideThumbList");
+            files.forEach(file => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    slideImages.push(img);
+                    const th = document.createElement("img"); th.src = url;
+                    thumbList.appendChild(th);
+                };
+                img.src = url;
+            });
+            document.getElementById("slideStatus").style.display = "block";
+            document.getElementById("slideStatus").innerText = `মোট ${slideImages.length + files.length}টি ছবি যুক্ত হয়েছে।`;
+        }
+        function clearSlides() {
+            slideImages = [];
+            document.getElementById("slideThumbList").innerHTML = "";
+            document.getElementById("slideStatus").style.display = "none";
+            document.getElementById("slideImagesInput").value = "";
+        }
+        function loadMergeVideos(e) {
+            mergeFiles = Array.from(e.target.files);
+            document.getElementById("mergeListText").innerText = `${mergeFiles.length}টি ভিডিও সিলেক্ট করা হয়েছে: ` + mergeFiles.map(f => f.name).join(", ");
+        }
+        function clearMergeVideos() {
+            mergeFiles = [];
+            document.getElementById("mergeListText").innerText = "এখনো কোনো ভিডিও সিলেক্ট করা হয়নি।";
+            document.getElementById("mergeVideosInput").value = "";
+            document.getElementById("mergeStatus").style.display = "none";
+        }
+        function loadVideoAudio(e) {
+            selectedAudioFile = e.target.files[0];
+            if (selectedAudioFile) document.getElementById("audioStatus").innerText = "যুক্ত হয়েছে: " + selectedAudioFile.name;
+        }
+        function clearVideoAudio() {
+            selectedAudioFile = null;
+            document.getElementById("videoAudioInput").value = "";
+            document.getElementById("audioStatus").innerText = "কোনো অডিও যুক্ত নেই।";
+        }
+        function applyVideoFilters() {
+            const br = document.getElementById("vBrightness").value;
+            const ct = document.getElementById("vContrast").value;
+            const spd = document.getElementById("vSpeed").value;
+            document.getElementById("vBrVal").innerText = br + "%";
+            document.getElementById("vCtVal").innerText = ct + "%";
+            document.getElementById("vSpeedVal").innerText = spd + "x";
+            outputVideo.style.filter = `brightness(${br}%) contrast(${ct}%)`;
+            outputVideo.playbackRate = parseFloat(spd);
+        }
+        async function createSlideshowVideo() {
+            if (slideImages.length === 0) { alert("আগে ছবি সিলেক্ট করুন!"); return; }
+            const status = document.getElementById("slideStatus");
+            status.style.display = "block";
+            status.innerText = "ভিডিও তৈরি হচ্ছে... অপেক্ষা করুন।";
+
+            document.getElementById("videoStageHint").style.display = "none";
+            outputVideo.style.display = "none";
+            vCanvas.style.display = "block";
+            downloadVideoBtn.style.display = "none";
+
+            const durationMs = parseFloat(document.getElementById("slideDuration").value) * 1000;
+            const br = document.getElementById("vBrightness").value;
+            const ct = document.getElementById("vContrast").value;
+            const watermark = document.getElementById("videoWatermark").value.trim();
+
+            const stream = vCanvas.captureStream(30);
+            let audioEl = null;
+            if (selectedAudioFile) {
+                audioEl = new Audio(URL.createObjectURL(selectedAudioFile));
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioCtx.createMediaElementSource(audioEl);
+                const dest = audioCtx.createMediaStreamDestination();
+                source.connect(dest);
+                source.connect(audioCtx.destination);
+                dest.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+                audioEl.play().catch(() => {});
+            }
+
+            const chunks = [];
+            const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+            recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+            recorder.onstop = () => {
+                if (audioEl) audioEl.pause();
+                const blob = new Blob(chunks, { type: 'video/webm' });
+                generatedVideoUrl = URL.createObjectURL(blob);
+                vCanvas.style.display = "none";
+                outputVideo.src = generatedVideoUrl;
+                outputVideo.style.display = "block";
+                downloadVideoBtn.style.display = "inline-block";
+                applyVideoFilters();
+                status.innerText = "✅ ভিডিও তৈরি সম্পন্ন! এখন চালিয়ে দেখুন বা ডাউনলোড করুন।";
+            };
+            recorder.start();
+
+            for (let i = 0; i < slideImages.length; i++) {
+                status.innerText = `ভিডিও তৈরি হচ্ছে: ছবি ${i + 1} / ${slideImages.length}`;
+                const img = slideImages[i];
+                const startTime = Date.now();
+                await new Promise(resolve => {
+                    function drawFrame() {
+                        vCtx.fillStyle = "#000";
+                        vCtx.fillRect(0, 0, vCanvas.width, vCanvas.height);
+                        vCtx.save();
+                        vCtx.filter = `brightness(${br}%) contrast(${ct}%)`;
+                        const scale = Math.min(vCanvas.width / img.width, vCanvas.height / img.height);
+                        const w = img.width * scale, h = img.height * scale;
+                        vCtx.drawImage(img, (vCanvas.width - w) / 2, (vCanvas.height - h) / 2, w, h);
+                        vCtx.restore();
+                        if (watermark) {
+                            vCtx.fillStyle = "rgba(255,255,255,0.9)";
+                            vCtx.font = "bold 28px Arial";
+                            vCtx.textAlign = "center";
+                            vCtx.shadowColor = "rgba(0,0,0,0.8)";
+                            vCtx.shadowBlur = 4;
+                            vCtx.fillText(watermark, vCanvas.width / 2, vCanvas.height - 35);
+                        }
+                        if (Date.now() - startTime < durationMs) requestAnimationFrame(drawFrame);
+                        else resolve();
+                    }
+                    drawFrame();
+                });
+            }
+            recorder.stop();
+        }
+        async function mergeSelectedVideos() {
+            if (mergeFiles.length < 2) { alert("কমপক্ষে ২টি ভিডিও সিলেক্ট করুন!"); return; }
+            const status = document.getElementById("mergeStatus");
+            status.style.display = "block";
+            status.innerText = "ভিডিও জোড়া লাগানো হচ্ছে... অপেক্ষা করুন।";
+
+            document.getElementById("videoStageHint").style.display = "none";
+            outputVideo.style.display = "none";
+            vCanvas.style.display = "block";
+            downloadVideoBtn.style.display = "none";
+
+            const stream = vCanvas.captureStream(30);
+            const chunks = [];
+            const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+            recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+            recorder.onstop = () => {
+                const blob = new Blob(chunks, { type: 'video/webm' });
+                generatedVideoUrl = URL.createObjectURL(blob);
+                vCanvas.style.display = "none";
+                outputVideo.src = generatedVideoUrl;
+                outputVideo.style.display = "block";
+                downloadVideoBtn.style.display = "inline-block";
+                status.innerText = "✅ সব ভিডিও একসাথে জোড়া লাগানো শেষ!";
+            };
+            recorder.start();
+            const br = document.getElementById("vBrightness").value;
+            const ct = document.getElementById("vContrast").value;
+            const watermark = document.getElementById("videoWatermark").value.trim();
+
+            for (let i = 0; i < mergeFiles.length; i++) {
+                status.innerText = `জোড়া লাগানো হচ্ছে: ভিডিও ${i + 1} / ${mergeFiles.length}`;
+                await new Promise(resolve => {
+                    const tempVid = document.createElement("video");
+                    tempVid.src = URL.createObjectURL(mergeFiles[i]);
+                    tempVid.muted = false;
+                    tempVid.onloadedmetadata = () => {
+                        tempVid.play();
+                        function draw() {
+                            if (tempVid.paused || tempVid.ended) { resolve(); return; }
+                            vCtx.fillStyle = "#000";
+                            vCtx.fillRect(0, 0, vCanvas.width, vCanvas.height);
+                            vCtx.save();
+                            vCtx.filter = `brightness(${br}%) contrast(${ct}%)`;
+                            const scale = Math.min(vCanvas.width / tempVid.videoWidth, vCanvas.height / tempVid.videoHeight);
+                            const w = tempVid.videoWidth * scale, h = tempVid.videoHeight * scale;
+                            vCtx.drawImage(tempVid, (vCanvas.width - w) / 2, (vCanvas.height - h) / 2, w, h);
+                            vCtx.restore();
+                            if (watermark) {
+                                vCtx.fillStyle = "#fff";
+                                vCtx.font = "bold 28px Arial";
+                                vCtx.textAlign = "center";
+                                vCtx.fillText(watermark, vCanvas.width / 2, vCanvas.height - 35);
+                            }
+                            requestAnimationFrame(draw);
+                        }
+                        draw();
+                    };
+                    tempVid.onended = () => resolve();
+                });
+            }
+            recorder.stop();
+        }
+        function downloadGeneratedVideo() {
+            if (!generatedVideoUrl) return;
+            const a = document.createElement("a");
+            a.download = "my-studio-video.webm";
+            a.href = generatedVideoUrl;
+            a.click();
+        }
+    </script>
+</body>
+</html>
