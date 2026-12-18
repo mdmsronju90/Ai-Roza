@@ -468,11 +468,6 @@
     <div class="admob-safe-space"></div>
 
     <script>
-        // ==========================================
-        // আপনার আসল API Key সেটআপ করা হয়েছে
-        // ==========================================
-        const API_KEY = "AQ.Ab8RN6K5AtiSLwEEX4OVCD-jAvpXLeHgt4TKzs9l54piPjKgIg";
-
         // ---------------- সাধারণ ট্যাব ----------------
         function switchTab(tabName) {
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -559,11 +554,6 @@
             addMessage(text || "এই ছবিটি দেখুন", "user", imgUrl);
             userInput.value = ""; removeAttachment();
 
-            if (!API_KEY || API_KEY.trim() === "YOUR_API_KEY_HERE" || API_KEY.trim() === "") {
-                addMessage("দয়া করে কোডের ভেতর YOUR_API_KEY_HERE মুছে আপনার আসল API Key বসান।", "ai");
-                return;
-            }
-
             const parts = [{ text: text || "এই ছবিটি বিশ্লেষণ করে বাংলায় বলো।" }];
             if (b64) parts.push({ inline_data: { mime_type: mime, data: b64 } });
             conversationHistory.push({ role: "user", parts });
@@ -573,8 +563,8 @@
             chatBox.appendChild(ld); chatBox.scrollTop = chatBox.scrollHeight;
 
             try {
-                const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + API_KEY.trim();
-                const res = await fetch(url, {
+                // নিরাপদ Netlify ফাংশনে রিকোয়েস্ট পাঠানো হচ্ছে
+                const res = await fetch("/.netlify/functions/gemini", {
                     method: "POST", headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         system_instruction: {
